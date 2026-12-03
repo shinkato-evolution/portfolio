@@ -8,20 +8,26 @@ gsap.registerPlugin(ScrollTrigger);
 
 export const hBarre = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--h-barre')) || 78;
 
-/** Progression (0..1) de chaque portail le long de la section épinglée. */
-export const POSITIONS_PORTAILS = [0.07, 0.175, 0.28, 0.385, 0.49, 0.595, 0.7, 0.805, 0.915]; // 7 projets, « Et bien d'autres », puis le portail « ??? » // le huitième est le portail « ??? »
+/** Longueur du chemin, en part de la version d'origine (8 portails + « ??? »). Refonte du 2026-12-03 : 4 portails (application, sites, jeux, chaîne YouTube)
+ *  + le portail « ??? ». L'écart entre deux portails est gardé : seul le nombre de portails raccourcit le trajet (≈ 42 % de moins). */
+export const LONGUEUR_CHEMIN = (8 / 7) * 0.575;
+/** Convertit une distance exprimée en part de l'ANCIEN chemin (réglages d'origine) en part du chemin actuel : mêmes distances réelles dans la scène. */
+export const D = (x: number) => x * (8 / 7) / LONGUEUR_CHEMIN;
+/** Progression (0..1) de chaque portail : les 4 portails des projets, puis le portail « ??? » (le dernier). */
+export const POSITIONS_PORTAILS = [0.07, 0.175, 0.28, 0.385, 0.49].map(D);
 /** Au-delà : la « fin du chemin » (accroche de la transition brisée, J5). */
-export const P_FIN_CHEMIN = 0.94;
+export const P_FIN_CHEMIN = D(0.515);
 // Vitesse maximale du héros, en part du parcours par seconde : même en défilant très vite, il ne dépasse jamais l'allure d'une marche rapide.
-const VITESSE_MAX = 0.17;
+const VITESSE_MAX = D(0.17);
 /** En V2 le dragon s'arrête un peu AVANT chaque portail (part du parcours) pour qu'on le voie en entier et qu'on lise sa fiche. */
-const RECUL_ARRET = 0.012;
+const RECUL_ARRET = D(0.012);
 /** Défilement de la V2 : vitesse constante (px/s) et courte pause à chaque portail (ms), le temps que sa fiche apparaisse. */
 const VITESSE_DEFILEMENT = 650, ARRET_PORTAIL_MS = 1000;
-const SEUIL_AIMANT = 0.04;     // < 4 % du parcours
+const SEUIL_AIMANT = D(0.04);     // < 4 % du parcours
 const DELAI_AIMANT = 300;      // ms d'arrêt
 // « À côté du portail » : le héros s'arrête à gauche du portail dessiné ; la zone s'étend jusqu'à ce qu'il l'ait dépassé.
-const SEUIL_AVANT = 0.016, SEUIL_APRES = 0.045;
+export const SEUIL_AVANT = D(0.016);
+const SEUIL_APRES = D(0.045);
 
 export interface EtatChemin {
   p: number; vitesse: number; proche: number; distance: number; devant: boolean; fin: boolean;
@@ -51,7 +57,7 @@ export class Chemin {
       const N = 4000, cum = new Float32Array(N + 1);
       for (let i = 0; i < N; i++) cum[i + 1] = cum[i] + 1 / N; // défilement uniforme : même vitesse partout (plus de zones lentes autour des portails)
       this.poidsTotal = cum[N]; for (let i = 0; i <= N; i++) cum[i] /= this.poidsTotal;
-      this.courbe = cum; this.facteur = 2 * this.poidsTotal * (8 / 7); // même défilement entre deux portails qu'avant l'ajout du portail « Et bien d'autres »
+      this.courbe = cum; this.facteur = 2 * this.poidsTotal * LONGUEUR_CHEMIN; // même défilement entre deux portails qu'à l'origine : seule la longueur du chemin change
     } else { this.courbe = null; this.facteur = 1; }
     document.documentElement.style.setProperty('--cv', String(700 * this.facteur));
     ScrollTrigger.refresh();
@@ -92,7 +98,7 @@ export class Chemin {
     if (this.directAuScroll) { this.maj(this.pCible, this.vitesseScroll); return; }
     let vmax = this.vitesseMax;
     if (this.ralentirPortails) { // près d'un portail on avance beaucoup moins vite : le défilement dure plus longtemps sur la scène du portail
-      const t = Math.min(1, this.etat.distance / 0.075), lisse = t * t * (3 - 2 * t);
+      const t = Math.min(1, this.etat.distance / D(0.075)), lisse = t * t * (3 - 2 * t);
       vmax *= 0.08 + 0.92 * lisse; // zone large : on traîne devant chaque portail
     }
     const pas = vmax * dt;
@@ -103,7 +109,7 @@ export class Chemin {
         if (this.arrivePortail === pp) { if (performance.now() - this.arriveLe > 2600) { this.portailFranchi = pp; } else { this.maj(pp, 0); return; } }
         else { this.arrivePortail = pp; this.arriveLe = performance.now(); this.maj(pp, 0); return; }
       }
-      if (pp === undefined && POSITIONS_PORTAILS.every((q) => Math.abs(q - a) > 0.02)) { this.portailFranchi = -1; this.arrivePortail = -1; }
+      if (pp === undefined && POSITIONS_PORTAILS.every((q) => Math.abs(q - a) > D(0.02))) { this.portailFranchi = -1; this.arrivePortail = -1; }
     }
     const p = Math.abs(ecart) <= pas ? this.pCible : this.etat.p + Math.sign(ecart) * pas;
     this.maj(p, this.vitesseScroll);
@@ -113,7 +119,7 @@ export class Chemin {
     this.lenis?.raf(temps * 1000);
     if (this.maitrise && !this.pauseAimant) this.avancerMaitrise();
     if (this.directAuScroll && this.lenis) { // la molette, le pad ou le geste tactile pèsent beaucoup moins devant un portail : il faut insister pour le dépasser
-      const t = Math.min(1, this.etat.distance / 0.07), lisse = t * t * (3 - 2 * t), m = 0.07 + 0.93 * lisse;
+      const t = Math.min(1, this.etat.distance / D(0.07)), lisse = t * t * (3 - 2 * t), m = 0.07 + 0.93 * lisse;
       const o = this.lenis.options as { wheelMultiplier?: number; touchMultiplier?: number };
       void m; o.wheelMultiplier = 0.85; o.touchMultiplier = 0.85; // le ralentissement vient désormais de la longueur de la barre, pas de la molette
     }
@@ -206,7 +212,7 @@ export class Chemin {
     if (!this.aimantEnCours && Math.abs(vitesse) > 1) this.dernierMouvement = performance.now();
     let proche = 0, distance = 1;
     POSITIONS_PORTAILS.forEach((pp, i) => { const d = Math.abs(p - pp); if (d < distance) { distance = d; proche = i; } });
-    this.etat = { p, vitesse, proche, distance, devant: (p - POSITIONS_PORTAILS[proche]) > -this.seuilAvant && (p - POSITIONS_PORTAILS[proche]) < SEUIL_APRES, fin: p >= P_FIN_CHEMIN - 0.02 };
+    this.etat = { p, vitesse, proche, distance, devant: (p - POSITIONS_PORTAILS[proche]) > -this.seuilAvant && (p - POSITIONS_PORTAILS[proche]) < SEUIL_APRES, fin: p >= P_FIN_CHEMIN - D(0.02) };
     this.surChangement(this.etat);
   }
 
@@ -214,7 +220,7 @@ export class Chemin {
   private verifierAimant() {
     if (this.reduit || this.aimantEnCours || this.pauseAimant || this.aimantDesactive) return;
     const { distance, proche, p } = this.etat;
-    if (distance >= SEUIL_AIMANT || distance < 0.0015 || p <= 0 || p >= 1) return;
+    if (distance >= SEUIL_AIMANT || distance < D(0.0015) || p <= 0 || p >= 1) return;
     if (performance.now() - this.dernierMouvement < DELAI_AIMANT) return;
     this.aimantEnCours = true;
     this.allerA(POSITIONS_PORTAILS[proche], () => { this.aimantEnCours = false; this.dernierMouvement = performance.now(); });
@@ -243,12 +249,12 @@ export class Chemin {
   allerAuPortail(i: number, immediat = false) { this.allerA(POSITIONS_PORTAILS[i], undefined, immediat); }
 
   suivant() {
-    const i = POSITIONS_PORTAILS.findIndex((pp) => pp > this.base() + 0.005);
+    const i = POSITIONS_PORTAILS.findIndex((pp) => pp > this.base() + D(0.005));
     this.allerA(i === -1 ? POSITIONS_PORTAILS[POSITIONS_PORTAILS.length - 1] : POSITIONS_PORTAILS[i]);
   }
 
   precedent() {
-    const avant = POSITIONS_PORTAILS.filter((pp) => pp < this.base() - 0.005);
+    const avant = POSITIONS_PORTAILS.filter((pp) => pp < this.base() - D(0.005));
     this.allerA(avant.length ? avant[avant.length - 1] : 0);
   }
 

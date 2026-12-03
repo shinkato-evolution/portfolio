@@ -4,10 +4,12 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { son } from '../son';
-import { POSITIONS_PORTAILS } from '../act1/chemin';
+import { POSITIONS_PORTAILS, LONGUEUR_CHEMIN, D } from '../act1/chemin';
 
 const IMG = `${import.meta.env.BASE_URL}sprites/`;
-const LONGUEUR_VOL = Math.round(1500 * 8 / 7); // la route s'allonge avec le nombre de portails : l'écart entre deux portails reste celui d'avant                 // distance parcourue de p = 0 à p = 1 (unités de la scène)
+const LONGUEUR_VOL = Math.round(1500 * LONGUEUR_CHEMIN); // distance parcourue de p = 0 à p = 1 (unités de la scène) : l'écart entre deux portails reste celui d'origine (1500 × 8/7 pour 8 portails)
+/** Progression exprimée sur l'ANCIEN chemin : les ondulations et les reliefs gardent les mêmes distances réelles qu'avant la refonte. */
+const pa = (p: number) => p / D(1);
 const TEXTE_1 = 'Ne renonce pas à tes rêves.\nAccroche-toi.';
 const TEXTE_2 = 'Croire en tes rêves\npeut te donner des ailes.';
 const COUPS_POUR_SACCROCHER = 8;
@@ -58,7 +60,7 @@ export class PhaseV2 {
   private poussiere!: THREE.Points; private poussierePos!: Float32Array; private poussiereDer = new THREE.Vector3(); private poussiereInit = false;
   private mode: 'ferme' | 'chute' | 'vol' = 'ferme';
   private boucle = 0; private tPrec = 0; private temps = 0; private actif = false;
-  private lisse: { x: number; y: number } | null = null; private zoom = 0; private coups = 0; private secousse = 0; private plongee = 0;
+  private lisse: { x: number; y: number } | null = null; private pPrec = -1; private zoom = 0; private coups = 0; private secousse = 0; private plongee = 0;
   private resolvePret: (() => void) | null = null; private tlDemarrage: gsap.core.Timeline | null = null;
   private tex: Record<string, THREE.Texture> = {};
 
@@ -470,10 +472,10 @@ export class PhaseV2 {
     const r = hasard(2026), L = LONGUEUR_VOL, BAS = -66, MARGE = 30;
     const mobile = window.matchMedia('(max-width: 800px)').matches;
     const blocs: { p: THREE.Vector3; s: number; rot: THREE.Euler; v: number; pont: boolean }[] = [];
-    const prochePortail = (p: number, d = 0.045) => POSITIONS_PORTAILS.some((q) => Math.abs(q - p) < d);
+    const prochePortail = (p: number, d = D(0.045)) => POSITIONS_PORTAILS.some((q) => Math.abs(q - p) < d);
     const clairiere = (p: number, cote: number) => {
       let w = 0;
-      POSITIONS_PORTAILS.forEach((q, i) => { const c = this.cotes[i], t = Math.max(0, 1 - Math.abs(p - q) / 0.05), e = t * t * (3 - 2 * t); w = Math.max(w, e * (c === 0 ? 0.6 : (c === cote ? 1 : 0.35))); });
+      POSITIONS_PORTAILS.forEach((q, i) => { const c = this.cotes[i], t = Math.max(0, 1 - Math.abs(p - q) / D(0.05)), e = t * t * (3 - 2 * t); w = Math.max(w, e * (c === 0 ? 0.6 : (c === cote ? 1 : 0.35))); });
       return w;
     };
     const trace: THREE.Vector3[] = [];
@@ -485,9 +487,9 @@ export class PhaseV2 {
     const pas = mobile ? 11 : 7.5, n = Math.ceil(L / pas);
     for (let i = 1; i < n; i++) {
       const p = i / n, z = -p * L, x = this.xChemin(p), y = this.yChemin(p);
-      const pont = i % 12 === 6 && !prochePortail(p, 0.05);
+      const pont = i % 12 === 6 && !prochePortail(p, D(0.05));
       for (const cote of [-1, 1]) {
-        const cl = clairiere(p, cote), interieur = 34 + 8 * (0.5 + 0.5 * Math.sin(p * 41 + cote * 1.7)) + cl * 22;
+        const cl = clairiere(p, cote), interieur = 34 + 8 * (0.5 + 0.5 * Math.sin(pa(p) * 41 + cote * 1.7)) + cl * 22;
         const sommet = y + (pont ? 38 : 12 + r() * 30 - cl * 14);
         // Colonne de blocs : gros en bas (enfoncés dans le sol), plus petits en haut.
         for (let h = BAS - 4; h < sommet; h += 8 + r() * 5) {
@@ -536,12 +538,12 @@ export class PhaseV2 {
   /** Poids du détour : 0 près d'un portail (le dragon y suit son couloir), 1 entre deux. */
   private libre(p: number) {
     const d = Math.min(...POSITIONS_PORTAILS.map((q) => Math.abs(q - p)));
-    const t = Math.min(1, Math.max(0, (d - 0.012) / 0.025));
+    const t = Math.min(1, Math.max(0, (d - D(0.012)) / D(0.025)));
     return t * t * (3 - 2 * t);
   }
   /** Hauteur du dragon : il monte et descend entre les portails. */
   private yChemin(p: number) {
-    return 6 + this.libre(p) * (4.2 * Math.sin(p * 46) + 2.2 * Math.sin(p * 113));
+    return 6 + this.libre(p) * (4.2 * Math.sin(pa(p) * 46) + 2.2 * Math.sin(pa(p) * 113));
   }
 
   /** Abscisse du dragon le long du chemin : il passe du côté opposé au portail, en ondulant. */
@@ -550,7 +552,7 @@ export class PhaseV2 {
     let k = 0; while (k < pts.length - 2 && p > pts[k + 1]) k++;
     const t = Math.min(1, Math.max(0, (p - pts[k]) / (pts[k + 1] - pts[k])));
     const u = (1 - Math.cos(t * Math.PI)) / 2;
-    return xs[k] + (xs[k + 1] - xs[k]) * u + this.libre(p) * (2.2 * Math.sin(p * 30) + 8 * Math.sin(p * 13));
+    return xs[k] + (xs[k + 1] - xs[k]) * u + this.libre(p) * (2.2 * Math.sin(pa(p) * 30) + 8 * Math.sin(pa(p) * 13));
   }
 
   // ---------- Image
@@ -620,7 +622,10 @@ export class PhaseV2 {
       const p = this.lireP();
       const z = -p * LONGUEUR_VOL, cx = this.xChemin(p), cy = this.yChemin(p);
       if (!this.lisse) { this.lisse = { x: cx, y: cy }; this.dernier = { x: cx, y: cy }; }
-      const k = 1 - Math.exp(-dt * 2.6); this.lisse.x += (cx - this.lisse.x) * k; this.lisse.y += (cy - this.lisse.y) * k;
+      // Déplacement rapide (barre latérale, menu) : la caméra suit EXACTEMENT la route, sinon le lissage la laisse en retard sur le slalom
+      // et elle traverse les rochers (écran sombre, portails invisibles). Au pas d'un visiteur, le lissage reste.
+      const rapide = this.pPrec >= 0 && Math.abs(p - this.pPrec) > D(0.0018) * Math.max(1, dt * 60); this.pPrec = p;
+      const k = rapide ? 1 : 1 - Math.exp(-dt * 2.6); this.lisse.x += (cx - this.lisse.x) * k; this.lisse.y += (cy - this.lisse.y) * k;
       const x = this.lisse.x, y = this.lisse.y - this.plongee * 18;
       this.vitLat += (((this.lisse.x - this.dernier.x) / Math.max(dt, 0.001)) - this.vitLat) * Math.min(1, dt * 6);
       this.vitVert += (((this.lisse.y - this.dernier.y) / Math.max(dt, 0.001)) - this.vitVert) * Math.min(1, dt * 6);

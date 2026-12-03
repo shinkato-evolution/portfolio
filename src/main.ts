@@ -1,7 +1,7 @@
 // Point d'entrée. Le texte complet est déjà dans le HTML : ce script n'ajoute que la couche jouable.
 import donnees from './content/projets.json';
-import type { Projet } from './types';
-import { Chemin, POSITIONS_PORTAILS, type EtatChemin } from './act1/chemin';
+import type { Projet, Portail } from './types';
+import { Chemin, POSITIONS_PORTAILS, D, SEUIL_AVANT, type EtatChemin } from './act1/chemin';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { SourceBrisure } from './break/source';
@@ -18,6 +18,10 @@ window.scrollTo(0, 0);
 window.addEventListener('pageshow', (e) => { if (e.persisted) window.scrollTo(0, 0); });
 
 const projets = donnees.projets as Projet[];
+/** Les 4 portails du parcours (application, sites, jeux, chaîne YouTube), chacun avec ses projets. */
+const portails = (donnees.portails as Portail[]).map((g) => ({ ...g, liste: g.projets.map((id) => { const p = projets.find((x) => x.id === id); if (!p) throw new Error(`Projet inconnu : ${id}`); return p; }) }));
+/** Projet affiché dans chaque portail (les flèches le changent ; on repart du premier quand on quitte le portail). */
+const choixPortail = portails.map(() => 0);
 let monde: SourceBrisure | null = null;
 let brisure: Brisure | null = null;
 let brisureEnCours = false;
@@ -116,8 +120,7 @@ btnReduire?.addEventListener('click', () => definirReduit(!reduit, true));
 
 // ---------- Repères du chemin
 const DERNIER = POSITIONS_PORTAILS.length - 1; // le portail noir
-const AUTRES = DERNIER - 1; // le portail « Et bien d'autres »
-const SEUIL_PORTAIL_NOIR = 0.012; // l'animation de chute part quand la progression est à moins de 1,2 % du portail noir (~18 unités de la scène)
+const SEUIL_PORTAIL_NOIR = D(0.012); // l'animation de chute part quand la progression est à moins de 1,2 % du portail noir (~18 unités de la scène)
 chemin.surChangement = (e: EtatChemin) => { if (e.p > 0.7) chargerBrisure(); verifierFutur(e); };
 
 // ---------- Fin du chemin : la brisure se joue d'un coup, puis la grotte (acte 2) suit le défilement.
@@ -162,7 +165,7 @@ function surDefilement() {
   if (phase === 'chemin') {
     // Filet de sécurité : on a dépassé le bout du chemin sans passer devant le portail (barre de défilement, saut).
     // (le héros rattrape le défilement à vitesse limitée : on attend qu'il soit arrivé près du dernier portail)
-    if (y > yFin + 6 && y < yFin + hauteurGrotte() + window.innerHeight && chemin.etat.p >= POSITIONS_PORTAILS[DERNIER] - 0.02) lancerFutur();
+    if (y > yFin + 6 && y < yFin + hauteurGrotte() + window.innerHeight && chemin.etat.p >= POSITIONS_PORTAILS[DERNIER] - D(0.02)) lancerFutur();
   } else if (phase === 'grotte') {
     if (y < yFin - 6) retourChemin();
     else brisure.definirR((y - yFin) / hauteurGrotte());
@@ -174,7 +177,7 @@ function verifierFutur(e: EtatChemin) {
   if (reduit) return;
   // Un seul déclencheur, à une distance précise du portail noir (en pas de défilement) ; reculer ramène avant ce seuil, avancer le redéclenche toujours.
   if (v2Actif && phase === 'chemin' && brisure && e.p >= POSITIONS_PORTAILS[DERNIER] - SEUIL_PORTAIL_NOIR) { lancerFutur(); return; }
-  if (e.proche !== DERNIER || e.distance > 0.03) futurVu = false;
+  if (e.proche !== DERNIER || e.distance > D(0.03)) futurVu = false;
   else if (!futurVu && e.devant && phase === 'chemin' && brisure) lancerFutur();
 }
 
@@ -261,7 +264,7 @@ function retourChemin(apres?: () => void) {
   verrouiller(true, chemin.yDuPortail(DERNIER)); // on se retrouve devant le portail noir
   brisure.sortirGrotte();
   sequence?.kill();
-  sequence = gsap.to(proxy, { q: 0, duration: 2.2, ease: 'power2.inOut', onUpdate: majQ, onComplete: () => { verrouiller(false); phase = 'chemin'; futurVu = true; if (v2 && !reduit) chemin.sauterY(chemin.yPour(POSITIONS_PORTAILS[DERNIER] - SEUIL_PORTAIL_NOIR - 0.025)); reprendreV2(); apres?.(); } });
+  sequence = gsap.to(proxy, { q: 0, duration: 2.2, ease: 'power2.inOut', onUpdate: majQ, onComplete: () => { verrouiller(false); phase = 'chemin'; futurVu = true; if (v2 && !reduit) chemin.sauterY(chemin.yPour(POSITIONS_PORTAILS[DERNIER] - SEUIL_PORTAIL_NOIR - D(0.025))); reprendreV2(); apres?.(); } });
 }
 
 /** « Réduire les animations » : on abandonne la scène, le texte prend le relais. */
@@ -275,12 +278,11 @@ function arreterSequence() {
 // À chaque image : l'aperçu et la fiche d'un portail se placent d'après la scène 3D.
 gsap.ticker.add(() => {
   const e = chemin.etat;
-  if (!v2Actif || !v2) { majAutres(false); if (orbe.classList.contains('visible')) majOrbe(e.proche, false, 0, 0); return; }
+  if (!v2Actif || !v2) { if (orbe.classList.contains('visible')) majOrbe(e.proche, false, 0, 0); return; }
   if (!v2Vol) { majOrbe(e.proche, false, 0, 0); return; }
   const pr = v2.projeter(e.proche);
   // Les fenêtres d'information sont FIXES à l'écran (indépendantes de la caméra) : du côté opposé au portail, à une position constante.
   const W = bandeau.clientWidth, H = bandeau.clientHeight, droite = v2.coteStation(e.proche) < 0;
-  majAutres(e.proche === AUTRES && e.devant && pr.visible);
   majOrbe(e.proche, e.devant && pr.visible, droite ? W * 0.74 : W * 0.27, H * 0.82); // l'aperçu flotte devant la scène ; il s'efface quand le portail est dépassé
 });
 
@@ -297,7 +299,7 @@ const NOMS_PIERRES = ['Qui je suis ?', 'Parcours', 'Outils', 'Méthode', 'Contac
 const barreJeu = reduit ? null : creerBarreJeu({
   portails: () => POSITIONS_PORTAILS.map((q) => chemin.yPour(q)),
   pierres: () => R_ARRETS.map((r) => chemin.yFin + r * hauteurGrotte()),
-  nomsPortails: () => [...projets.map((p) => p.titre), "Et bien d'autres", 'Le portail noir'],
+  nomsPortails: () => [...portails.map((g) => g.titre), 'Le portail noir'],
   nomsPierres: () => NOMS_PIERRES,
   aller: (type, i) => {
     if (phase === 'brisure' || phase === 'retour') return;
@@ -318,7 +320,7 @@ $('btn-phase1v2').addEventListener('click', async () => {
     await p2.init();
     imgVortex = new Image(); imgVortex.src = `${import.meta.env.BASE_URL}sprites/v2/vortex-3.webp`; await imgVortex.decode().catch(() => { imgVortex = null; });
     try { const { Assets } = await import('pixi.js'); posesChute = await Promise.all(Array.from({ length: 8 }, (_, i) => Assets.load(`${import.meta.env.BASE_URL}sprites/v2/chute-${i}.webp`))); } catch { posesChute = null; }
-    v2 = p2; v2Actif = true; scene2d.classList.add('v2-on'); chemin.aimantDesactive = true; chemin.directAuScroll = true; chemin.ralentirPortails = true; chemin.activerLong(true); chemin.maitriser(true); chemin.seuilAvant = 0.03; // en V2, seul le défilement fait avancer, plus lentement, et il ralentit près des portails
+    v2 = p2; v2Actif = true; scene2d.classList.add('v2-on'); chemin.aimantDesactive = true; chemin.directAuScroll = true; chemin.ralentirPortails = true; chemin.activerLong(true); chemin.maitriser(true); chemin.seuilAvant = D(0.03); // en V2, seul le défilement fait avancer, plus lentement, et il ralentit près des portails
     Object.assign(window, { __v2: p2 });
     arreterPoussiere(); barreJeu?.afficher(); intro.classList.add('parti'); // la scène 3D est noire elle aussi : le relais ne se voit pas
     await p2.demarrer();
@@ -334,7 +336,7 @@ $('btn-phase1v2').addEventListener('click', async () => {
 function arreterV2() {
   if (!v2) return;
   if (monde) { monde.capturePerso = null; monde.heros.definirPoses(null); }
-  v2.masquer(); v2Actif = false; scene2d.classList.remove('v2-on', 'v2-chute', 'v2-vol'); chemin.aimantDesactive = false; chemin.directAuScroll = false; chemin.ralentirPortails = false; chemin.activerLong(false); chemin.maitriser(false); chemin.seuilAvant = 0.016; chemin.restaurerDefilement();
+  v2.masquer(); v2Actif = false; scene2d.classList.remove('v2-on', 'v2-chute', 'v2-vol'); chemin.aimantDesactive = false; chemin.directAuScroll = false; chemin.ralentirPortails = false; chemin.activerLong(false); chemin.maitriser(false); chemin.seuilAvant = SEUIL_AVANT; chemin.restaurerDefilement();
   if (bloque) verrouiller(false);
   fermerIntro();
 }
@@ -372,31 +374,9 @@ barre.addEventListener('click', (ev) => {
 });
 (window as unknown as { __phase: () => unknown }).__phase = () => ({ phase, bloque, cibleRubrique, q: proxy.q });
 
-// ---------- Fenêtre du trailer : apparaît au-dessus du portail quand le héros est à côté ; un clic entre dans le projet.
-const panneauAutres = $('autres'); const videosAutres = Array.from(panneauAutres.querySelectorAll('video'));
-let autresVisible = false;
-// Téléphone : une seule fenêtre à la fois, avec une flèche de chaque côté du titre (la première n'a que « suivant », la dernière que « précédent »).
-const figuresAutres = Array.from(panneauAutres.querySelectorAll('figure'));
-const flecheAutreG = panneauAutres.querySelector('.autres-g') as HTMLButtonElement, flecheAutreD = panneauAutres.querySelector('.autres-d') as HTMLButtonElement;
-let autreIdx = 0;
-const autresEnCarrousel = () => bandeau.clientWidth <= 700;
-function jouerAutres() { videosAutres.forEach((v, k) => { if (autresVisible && (!autresEnCarrousel() || k === autreIdx)) v.play().catch(() => { /* lecture refusée */ }); else v.pause(); }); }
-function montrerAutre(i: number) {
-  autreIdx = Math.max(0, Math.min(figuresAutres.length - 1, i));
-  figuresAutres.forEach((f, k) => f.classList.toggle('actif', k === autreIdx));
-  flecheAutreG.style.visibility = autreIdx === 0 ? 'hidden' : 'visible'; flecheAutreD.style.visibility = autreIdx === figuresAutres.length - 1 ? 'hidden' : 'visible';
-  jouerAutres();
-}
-flecheAutreG.addEventListener('click', () => montrerAutre(autreIdx - 1)); flecheAutreD.addEventListener('click', () => montrerAutre(autreIdx + 1));
-montrerAutre(0);
-/** Portail « Et bien d'autres » : un titre et trois petites fenêtres vidéo, fixes à l'écran (sur téléphone : une à la fois, avec des flèches). */
-function majAutres(oui: boolean) {
-  if (oui === autresVisible) return; autresVisible = oui; if (oui && annoncer('autres', 'et bien d\'autres')) son.jouer('cristal', 0.2, 1.15);
-  panneauAutres.classList.toggle('visible', oui);
-  if (!oui) montrerAutre(0); else jouerAutres(); // on repart toujours de la première
-}
-// Bandeau « Nouvelle découverte » : annonce la première apparition de chaque portail, sans son (celui de la fiche suffit).
-const CATEGORIES = ['application mobile Shinkatô', 'site internet Shinkatô', 'jeu vidéo', 'jeu ludique', 'jeu ludique', 'jeu vidéo', 'jeu vidéo'];
+// ---------- Fenêtre du trailer : apparaît au-dessus du portail quand le héros est à côté.
+// Un portail peut regrouper plusieurs projets (les sites, les jeux) : un seul est affiché, les flèches passent au suivant.
+// Bandeau « Nouvelle découverte » : annonce la première apparition de chaque portail.
 const decouverte = $('decouverte'), decouverteTexte = $('decouverte-texte'); const decouverts = new Set<string>(); let decouverteTimer: number | undefined;
 /** Annonce un portail la première fois seulement ; renvoie vrai dans ce cas (le petit son ne se joue qu'alors). */
 function annoncer(cle: string, texte: string): boolean {
@@ -413,48 +393,102 @@ function remplirFiche(pr: Projet) {
   $('fp-sert').textContent = pr.a_quoi; $('fp-public').textContent = pr.pour_qui;
   const ul = $('fp-outils'); ul.textContent = '';
   pr.fiche.outils.filter((o) => !o.startsWith('[')).slice(0, 5).forEach((o) => { const li = document.createElement('li'); li.textContent = o; ul.append(li); });
+  const lien = $<HTMLAnchorElement>('fp-lien');
+  if (pr.lien) { lien.href = pr.lien.url; $('fp-lien-texte').textContent = pr.lien.texte; lien.hidden = false; } else lien.hidden = true;
   $('fp-idee').textContent = pr.fiche.idee; $('fp-part').textContent = pr.fiche.ma_part; $('fp-tous').textContent = pr.fiche.outils.filter((o) => !o.startsWith('[')).join(' · ');
   fiche.classList.remove('ouvert'); $('fp-plus').setAttribute('aria-expanded', 'false'); $('fp-plus').textContent = 'Voir plus';
 }
 $('fp-plus').addEventListener('click', () => { son.jouer('ui_clic', 0.7); const ouvert = fiche.classList.toggle('ouvert'); $('fp-plus').setAttribute('aria-expanded', String(ouvert)); $('fp-plus').textContent = ouvert ? 'Voir moins' : 'Voir plus'; });
+// ---------- Carrousel d'un portail : titre au-dessus de l'aperçu, flèches de chaque côté, points en dessous.
+const orbeTitre = $('orbe-titre'), orbeCompte = $('orbe-compte'), orbePoints = $('orbe-points');
+const flechePrec = $<HTMLButtonElement>('orbe-prec'), flecheSuiv = $<HTMLButtonElement>('orbe-suiv');
+const MARGE_FLECHES = 66; // place prise par une flèche (52 px + 10 px d'écart + marge) de part et d'autre de l'aperçu (px)
+const MARGE_FLECHES_MOBILE = 50; // téléphone : flèches de 44 px collées à l'aperçu
+const HAUT_TITRE = 52;    // place prise par le titre du portail au-dessus de l'aperçu (px)
+let orbeProjet = '';      // projet affiché : on ne recharge la vidéo et la fiche que s'il change
+/** Affiche, dans le portail `g`, le projet `k` (vidéo, fiche, compteur, flèches). */
+function afficherProjet(g: number, k: number) {
+  const grp = portails[g], n = grp.liste.length;
+  choixPortail[g] = (k + n) % n; // on boucle : après le dernier site, on revient au premier
+  const pr = grp.liste[choixPortail[g]];
+  orbeTitre.textContent = grp.titre;
+  orbeCompte.textContent = n > 1 ? `${choixPortail[g] + 1} / ${n}` : '';
+  orbe.classList.toggle('plusieurs', n > 1);
+  orbePoints.textContent = '';
+  if (n > 1) for (let i = 0; i < n; i++) { const b = document.createElement('i'); if (i === choixPortail[g]) b.className = 'actif'; orbePoints.append(b); }
+  const suivant = grp.liste[(choixPortail[g] + 1) % n];
+  flecheSuiv.setAttribute('aria-label', `Voir : ${suivant.titre}`); flechePrec.setAttribute('aria-label', `Voir : ${grp.liste[(choixPortail[g] - 1 + n) % n].titre}`);
+  if (pr.id === orbeProjet) return;
+  orbeProjet = pr.id;
+  orbe.classList.toggle('vertical', pr.format === 'vertical');
+  orbeVideo.muted = true; orbeVideo.defaultMuted = true;
+  orbeVideo.src = `${import.meta.env.BASE_URL}${pr.video}`;
+  orbeVideo.load();
+  if (!reduit) orbeVideo.play().catch(() => { /* lecture refusée : l'image reste fixe */ });
+  remplirFiche(pr);
+  orbe.classList.remove('change'); void orbe.offsetWidth; orbe.classList.add('change'); // petit fondu à chaque changement de projet
+}
+function changerProjet(sens: 1 | -1) {
+  if (orbeIndex < 0 || orbeIndex >= portails.length || !orbe.classList.contains('visible')) return;
+  if (portails[orbeIndex].liste.length < 2) return;
+  son.jouer('ui_clic', 0.7);
+  orbe.classList.add('vu'); // la flèche « suivant » arrête de pulser une fois qu'on s'en est servi
+  afficherProjet(orbeIndex, choixPortail[orbeIndex] + sens);
+}
+flechePrec.addEventListener('click', () => changerProjet(-1));
+flecheSuiv.addEventListener('click', () => changerProjet(1));
+// Clavier : flèches gauche / droite quand un portail à plusieurs projets est affiché (elles ne servent pas au défilement).
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (!orbe.classList.contains('visible') || !orbe.classList.contains('plusieurs')) return;
+  const cible = e.target as HTMLElement | null; if (cible && /^(INPUT|TEXTAREA|SELECT)$/.test(cible.tagName)) return;
+  e.preventDefault(); changerProjet(e.key === 'ArrowRight' ? 1 : -1);
+});
+// Balayage horizontal sur l'aperçu (téléphone) : même effet que les flèches.
+{ let x0 = 0, y0 = 0;
+  orbe.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  orbe.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) changerProjet(dx < 0 ? 1 : -1); }, { passive: true });
+}
+
 function majOrbe(proche: number, devant: boolean, x: number, haut: number) {
-  const actif = devant && proche < projets.length && phase === 'chemin';
+  const actif = devant && proche < portails.length && phase === 'chemin';
   if (actif) {
     window.clearTimeout(orbeMasque);
-    const pr = projets[proche];
-    const vertical = pr.format === 'vertical';
-    // Aperçu : 9:16 pour l'application mobile, 16:9 pour le reste ; aussi grand que la place au-dessus du portail le permet.
+    if (proche !== orbeIndex) {
+      if (orbeIndex >= 0 && orbeIndex < portails.length) choixPortail[orbeIndex] = 0; // en revenant plus tard, on repart du premier projet du portail
+      orbeIndex = proche;
+      if (annoncer(`p${proche}`, portails[proche].decouverte)) son.jouer('cristal', 0.2, 1.15); // le petit son : seulement à la découverte, pas quand on revient en arrière
+      afficherProjet(proche, choixPortail[proche]);
+    }
+    const pr = portails[proche].liste[choixPortail[proche]];
+    const vertical = pr.format === 'vertical', plusieurs = portails[proche].liste.length > 1;
+    // Aperçu : 9:16 pour l'application mobile, 16:9 pour le reste ; aussi grand que la place au-dessus du portail le permet (titre du portail compris).
     const mobile = bandeau.clientWidth <= 700; // téléphone : l'aperçu est plus large, la fiche devient un volet en bas (voir le CSS)
     const bas = mobile ? Math.min(haut - 4, bandeau.clientHeight - fiche.offsetHeight - 22) : haut - 4; // téléphone : l'aperçu reste au-dessus du volet de la fiche
-    const dispo = bas - 8;
-    const larg = vertical ? Math.max(90, Math.min(dispo, 400) * 9 / 16) : Math.max(180, Math.min((dispo * 16) / 9, 560, bandeau.clientWidth * (mobile ? 0.8 : 0.42)));
+    const dispo = bas - 8 - HAUT_TITRE;
+    const marge = plusieurs ? (mobile ? MARGE_FLECHES_MOBILE : MARGE_FLECHES) : 0; // place des flèches de chaque côté
+    const larg = vertical ? Math.max(90, Math.min(dispo, 400) * 9 / 16) : Math.max(180, Math.min((dispo * 16) / 9, 560, mobile ? bandeau.clientWidth * 0.96 - 2 * marge : bandeau.clientWidth * 0.42));
     const hauteur = vertical ? larg * 16 / 9 : larg * 9 / 16;
-    const gauche = Math.min(Math.max(x, larg / 2 + 8), bandeau.clientWidth - larg / 2 - 8);
-    orbe.classList.toggle('vertical', vertical);
+    const demi = larg / 2 + marge + 8;
+    const gauche = Math.min(Math.max(x, demi), bandeau.clientWidth - demi);
     orbe.style.setProperty('--w', `${larg.toFixed(0)}px`);
     orbe.style.left = `${gauche.toFixed(1)}px`;
     orbe.style.top = `${bas.toFixed(1)}px`;
-    // Fiche : à droite de l'aperçu (ou à gauche s'il n'y a pas la place), alignée sur son haut.
+    // Fiche : à droite de l'aperçu et de sa flèche (ou à gauche s'il n'y a pas la place), alignée sur le haut de la vidéo.
     if (mobile) { fiche.style.left = fiche.style.top = fiche.style.maxHeight = ''; } else {
-      const lf = Math.min(310, bandeau.clientWidth * 0.34);
-      const droite = gauche + larg / 2 + 14 + lf <= bandeau.clientWidth - 8;
-      fiche.style.left = `${(droite ? gauche + larg / 2 + 14 : Math.max(8, gauche - larg / 2 - 14 - lf)).toFixed(1)}px`;
+      const lf = Math.min(310, bandeau.clientWidth * 0.34), ecart = 14 + marge;
+      const droite = gauche + larg / 2 + ecart + lf <= bandeau.clientWidth - 8;
+      fiche.style.left = `${(droite ? gauche + larg / 2 + ecart : Math.max(8, gauche - larg / 2 - ecart - lf)).toFixed(1)}px`;
       const topFiche = Math.max(10, haut - 4 - hauteur); fiche.style.top = `${topFiche.toFixed(1)}px`;
       fiche.style.maxHeight = `${Math.max(160, bandeau.clientHeight - topFiche - 12).toFixed(0)}px`; // la fiche ne dépasse jamais l'écran : elle défile en interne
     }
-    if (proche !== orbeIndex) {
-      orbeIndex = proche;
-      if (annoncer(`p${proche}`, CATEGORIES[proche] ?? pr.type)) son.jouer('cristal', 0.2, 1.15); // le petit son : seulement à la découverte, pas quand on revient en arrière
-      orbeVideo.muted = true; orbeVideo.defaultMuted = true;
-      orbeVideo.src = `${import.meta.env.BASE_URL}${pr.video}`;
-      orbeVideo.load();
-      remplirFiche(pr);
-    }
-    if (!reduit) orbeVideo.play().catch(() => { /* lecture refusée : l'image reste fixe */ });
+    if (!reduit) { if (orbeVideo.paused) orbeVideo.play().catch(() => { /* lecture refusée : l'image reste fixe */ }); }
     else orbeVideo.pause();
+    if (!orbe.classList.contains('visible')) { flechePrec.tabIndex = flecheSuiv.tabIndex = 0; }
     orbe.classList.add('visible'); fiche.classList.add('visible');
   } else if (orbe.classList.contains('visible')) {
     orbe.classList.remove('visible'); fiche.classList.remove('visible');
+    flechePrec.tabIndex = flecheSuiv.tabIndex = -1;
     orbeMasque = window.setTimeout(() => orbeVideo.pause(), 450);
   }
 }

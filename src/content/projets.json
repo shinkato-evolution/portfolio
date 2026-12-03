@@ -1,9 +1,44 @@
 {
-  "_note": "Textes validés par Tristan le 2026-10-21 (source : prod/textes-portails.md), modifiables à tout moment. Après modification : npm run gen (régénère index.html, projets/*.html, sitemap).",
+  "_note": "Textes validés par Tristan le 2026-10-21 (source : prod/textes-portails.md), modifiables à tout moment. Après modification : npm run gen (régénère index.html, projets/*.html, sitemap). Refonte du 2026-12-03 : 4 portails (« portails »), chacun regroupe un ou plusieurs projets ; Mon Jardin Fleuri retiré.",
   "site": {
     "url": "https://shinkato-evolution.github.io/portfolio",
     "_url_note": "[À VALIDER] remplacer par l'adresse réelle après la première mise en ligne, puis npm run build"
   },
+  "portails": [
+    {
+      "titre": "L'application",
+      "decouverte": "application mobile",
+      "projets": [
+        "shinkato-app"
+      ]
+    },
+    {
+      "titre": "Les sites internet",
+      "decouverte": "sites internet",
+      "projets": [
+        "facon-degremont",
+        "jeu-grandi",
+        "shinkato-site"
+      ]
+    },
+    {
+      "titre": "Les jeux",
+      "decouverte": "jeux vidéo",
+      "projets": [
+        "sphere-ball",
+        "licorne-nuages",
+        "vortex-arena",
+        "mecha"
+      ]
+    },
+    {
+      "titre": "La chaîne YouTube",
+      "decouverte": "chaîne YouTube",
+      "projets": [
+        "chaine-youtube"
+      ]
+    }
+  ],
   "projets": [
     {
       "id": "shinkato-app",
@@ -35,6 +70,68 @@
       "pour_qui": "Toute personne qui veut tenir ses habitudes, sur Android (Google Play)."
     },
     {
+      "id": "facon-degremont",
+      "titre": "Façon Degremont — le site",
+      "type": "Site web",
+      "pitch": "Le site d'une entreprise de rénovation autour de Toulouse : le logo se déplie en maison 3D qui montre chaque métier, et la demande de devis arrive directement par e-mail.",
+      "emblème": {
+        "nom": "La Maison",
+        "phrase": "Le logo devient la maison qu'on rénove."
+      },
+      "geste": "Cliquer un métier pour l'éclairer dans la maison",
+      "video": "media/facon-degremont.mp4",
+      "fiche": {
+        "idee": "Un site d'artisan qui se démarque des sites faits en kit : le logo se transforme en maison 3D, chaque métier (placo, carrelage, électricité…) s'y éclaire, et les réalisations se comparent avant / après.",
+        "ma_part": "Conception, textes et maison 3D tirée du logo (three.js). Formulaire de devis relié à Gmail par un script Google Apps Script : chaque demande arrive mise en forme, avec un tableau récapitulatif. Espace d'administration sur mesure pour que le patron modifie lui-même ses textes, ses photos et son blog.",
+        "outils": [
+          "Claude Code",
+          "three.js",
+          "JavaScript",
+          "Google Apps Script",
+          "GitHub Pages"
+        ]
+      },
+      "statut": "En ligne (avant son nom de domaine)",
+      "format": "paysage",
+      "a_quoi": "Présenter les métiers de l'entreprise et recevoir des demandes de devis.",
+      "pour_qui": "Les particuliers qui veulent rénover leur intérieur, autour de Toulouse.",
+      "lien": {
+        "url": "https://shinkato-evolution.github.io/facon_degremont/",
+        "texte": "Voir le site"
+      }
+    },
+    {
+      "id": "jeu-grandi",
+      "titre": "Jeu Grandi — le site",
+      "type": "Site web",
+      "pitch": "Le site d'une offre de jeux éducatifs sur mesure pour les enfants de 4 à 12 ans : les jeux déjà créés, la démarche, et une demande de projet en quelques clics.",
+      "emblème": {
+        "nom": "La Licorne",
+        "phrase": "Un jeu adapté à son âge et à ses goûts."
+      },
+      "geste": "Faire défiler les jeux déjà créés",
+      "video": "media/jeu-grandi.mp4",
+      "fiche": {
+        "idee": "Un jeu vidéo éducatif créé pour un enfant précis, à partir de ce qu'il aime : le site montre des jeux déjà testés et explique la démarche, de l'idée à la première partie.",
+        "ma_part": "Offre, textes et direction artistique pastel. Présentation des jeux réalisés et des études sur l'apprentissage par le jeu. Formulaire relié par un script Google Apps Script à un e-mail mis en forme et à un tableau des demandes.",
+        "outils": [
+          "Claude Code",
+          "HTML",
+          "CSS",
+          "JavaScript",
+          "Google Apps Script"
+        ]
+      },
+      "statut": "En ligne",
+      "format": "paysage",
+      "a_quoi": "Présenter l'offre de jeux sur mesure et recevoir les demandes des parents.",
+      "pour_qui": "Les parents d'enfants de 4 à 12 ans.",
+      "lien": {
+        "url": "https://jeugrandi.fr/",
+        "texte": "Voir le site"
+      }
+    },
+    {
       "id": "shinkato-site",
       "titre": "Shinkatô — le site",
       "type": "Site web",
@@ -58,7 +155,11 @@
       "statut": "Publié",
       "format": "paysage",
       "a_quoi": "Présenter l'application en la faisant essayer : le territoire, le combat de phrases, le parchemin.",
-      "pour_qui": "Les futurs joueurs, avant d'installer l'application."
+      "pour_qui": "Les futurs joueurs, avant d'installer l'application.",
+      "lien": {
+        "url": "https://shinkato.fr/",
+        "texte": "Voir le site"
+      }
     },
     {
       "id": "sphere-ball",
@@ -115,33 +216,6 @@
       "pour_qui": "Enfants de 4 à 6 ans."
     },
     {
-      "id": "jardin-fleuri",
-      "titre": "Mon Jardin Fleuri",
-      "type": "Jeu vidéo",
-      "pitch": "Un jeu de jardinage pour les 7-12 ans, sans punition, où les fleurs poussent en temps réel.",
-      "emblème": {
-        "nom": "L'Arrosoir",
-        "phrase": "Ici, rien ne fane : tout attend ton retour."
-      },
-      "geste": "Arroser les graines",
-      "video": "media/jardin-fleuri.mp4",
-      "fiche": {
-        "idee": "Un jeu de jardinage pour les 7-12 ans, sans punition, où les fleurs poussent en temps réel.",
-        "ma_part": "Game design bienveillant : rien ne meurt, une soif par étape, balades et herbier. Prompts des images (style gouache de livre jeunesse) et intégration automatique dans le jeu. Pilotage de l'IA pour le code Godot et les tests.",
-        "outils": [
-          "Godot",
-          "Claude Code",
-          "Python",
-          "Hyperframes",
-          "MuAPI"
-        ]
-      },
-      "statut": "Prototype jouable",
-      "format": "paysage",
-      "a_quoi": "Cueillir, planter, arroser : les fleurs poussent en temps réel, sans jamais rien perdre.",
-      "pour_qui": "Enfants de 7 à 12 ans."
-    },
-    {
       "id": "vortex-arena",
       "titre": "Vortex Arena",
       "type": "Jeu vidéo",
@@ -193,6 +267,36 @@
       "format": "paysage",
       "a_quoi": "Piloter un méca depuis son cockpit, en marche ou en visée.",
       "pour_qui": "Fans de mécas et de pilotage en vue à la première personne."
+    },
+    {
+      "id": "chaine-youtube",
+      "titre": "Le Voyage de Sorren — chaîne YouTube",
+      "type": "Chaîne YouTube",
+      "pitch": "Une chaîne qui explique l'intelligence artificielle en histoire : Sorren, apprenti mage, découvre chaque notion à l'Académie des Mages, puis passe un quiz.",
+      "emblème": {
+        "nom": "Le Grimoire",
+        "phrase": "Comprendre l'IA en suivant une histoire."
+      },
+      "geste": "Répondre au quiz du Gardien du Savoir",
+      "video": "media/chaine-youtube.mp4",
+      "fiche": {
+        "idee": "Expliquer l'IA sans jargon, en quelques minutes par chapitre : une histoire de mages où chaque notion devient une image (les poupées russes de l'IA, le mage qui a tout lu), suivie d'un quiz chronométré.",
+        "ma_part": "Concept, scénarios et mise en scène. Personnages et décors générés en gardant le même style d'un chapitre à l'autre. Montage entièrement en code (pages animées rendues en vidéo), sous-titres mot à mot et quiz animé.",
+        "outils": [
+          "Claude Code",
+          "GPT-Image 2",
+          "Hyperframes",
+          "Vocal Lab"
+        ]
+      },
+      "statut": "Chapitre 1 publié",
+      "format": "paysage",
+      "a_quoi": "Comprendre l'IA pas à pas, en suivant l'histoire d'un apprenti mage.",
+      "pour_qui": "Les curieux et les débutants qui veulent comprendre l'IA.",
+      "lien": {
+        "url": "https://www.youtube.com/@LeVoyagedeSorren",
+        "texte": "Voir la chaîne"
+      }
     }
   ]
 }

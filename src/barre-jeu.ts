@@ -22,7 +22,7 @@ export function creerBarreJeu(d: DonneesBarre) {
       el.addEventListener('click', () => { if (m.vu) d.aller(type, i); });
     }
   };
-  poser('portail', 9, 'bj-portail'); poser('pierre', 5, 'bj-pierre');
+  poser('portail', d.portails().length, 'bj-portail'); poser('pierre', d.pierres().length, 'bj-pierre'); // autant de repères que de portails et de pierres
   let actif = false, raf = 0;
   const tic = () => {
     const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight), p = Math.min(1, Math.max(0, window.scrollY / max));

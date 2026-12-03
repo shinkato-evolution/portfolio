@@ -7,12 +7,12 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tristan Gonçalves — Créateur d'expériences ludiques, Niveau 16</title>
-<meta name="description" content="Portfolio jouable de Tristan Gonçalves : sept projets (application Shinkatô publiée sur Google Play, site, jeux Godot) à parcourir comme un niveau de jeu, ou à lire en version texte.">
+<meta name="description" content="Portfolio jouable de Tristan Gonçalves : quatre portails (application Shinkatô publiée sur Google Play, sites internet, jeux Godot, chaîne YouTube sur l'IA) à parcourir comme un niveau de jeu, ou à lire en version texte.">
 <link rel="canonical" href="https://shinkato-evolution.github.io/portfolio/">
 <meta name="theme-color" content="#f6f3ec">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Créateur d'expériences ludiques — Niveau 16">
-<meta property="og:description" content="Sept projets à traverser comme un niveau de jeu. Tristan Gonçalves.">
+<meta property="og:description" content="Une application, des sites, des jeux et une chaîne YouTube à traverser comme un niveau de jeu. Tristan Gonçalves.">
 <meta property="og:locale" content="fr_FR">
 <script>
   // Avant tout rendu : bascule no-js → js et applique la préférence « Réduire les animations ».
@@ -38,7 +38,7 @@
       "url": "https://shinkato-evolution.github.io/portfolio/",
       "name": "Créateur d'expériences ludiques — Niveau 16",
       "inLanguage": "fr",
-      "dateModified": "2026-10-21",
+      "dateModified": "2026-12-03",
       "author": {
         "@id": "https://shinkato-evolution.github.io/portfolio/#tristan"
       }
@@ -72,6 +72,30 @@
       "genre": "Application mobile",
       "abstract": "Une application mobile qui transforme les habitudes en aventure : on se renforce, on explore, on affronte ses obstacles. Publiée sur Google Play.",
       "url": "https://shinkato-evolution.github.io/portfolio/projets/shinkato-app.html",
+      "creator": {
+        "@id": "https://shinkato-evolution.github.io/portfolio/#tristan"
+      },
+      "inLanguage": "fr"
+    },
+    {
+      "@type": "CreativeWork",
+      "@id": "https://shinkato-evolution.github.io/portfolio/projets/facon-degremont.html#oeuvre",
+      "name": "Façon Degremont — le site",
+      "genre": "Site web",
+      "abstract": "Le site d'une entreprise de rénovation autour de Toulouse : le logo se déplie en maison 3D qui montre chaque métier, et la demande de devis arrive directement par e-mail.",
+      "url": "https://shinkato-evolution.github.io/portfolio/projets/facon-degremont.html",
+      "creator": {
+        "@id": "https://shinkato-evolution.github.io/portfolio/#tristan"
+      },
+      "inLanguage": "fr"
+    },
+    {
+      "@type": "CreativeWork",
+      "@id": "https://shinkato-evolution.github.io/portfolio/projets/jeu-grandi.html#oeuvre",
+      "name": "Jeu Grandi — le site",
+      "genre": "Site web",
+      "abstract": "Le site d'une offre de jeux éducatifs sur mesure pour les enfants de 4 à 12 ans : les jeux déjà créés, la démarche, et une demande de projet en quelques clics.",
+      "url": "https://shinkato-evolution.github.io/portfolio/projets/jeu-grandi.html",
       "creator": {
         "@id": "https://shinkato-evolution.github.io/portfolio/#tristan"
       },
@@ -115,18 +139,6 @@
     },
     {
       "@type": "CreativeWork",
-      "@id": "https://shinkato-evolution.github.io/portfolio/projets/jardin-fleuri.html#oeuvre",
-      "name": "Mon Jardin Fleuri",
-      "genre": "Jeu vidéo",
-      "abstract": "Un jeu de jardinage pour les 7-12 ans, sans punition, où les fleurs poussent en temps réel.",
-      "url": "https://shinkato-evolution.github.io/portfolio/projets/jardin-fleuri.html",
-      "creator": {
-        "@id": "https://shinkato-evolution.github.io/portfolio/#tristan"
-      },
-      "inLanguage": "fr"
-    },
-    {
-      "@type": "CreativeWork",
       "@id": "https://shinkato-evolution.github.io/portfolio/projets/vortex-arena.html#oeuvre",
       "name": "Vortex Arena",
       "genre": "Jeu vidéo",
@@ -144,6 +156,18 @@
       "genre": "Jeu vidéo",
       "abstract": "Piloter un méca depuis son cockpit, en vue à la première personne, avec un mode marche et un mode visée.",
       "url": "https://shinkato-evolution.github.io/portfolio/projets/mecha.html",
+      "creator": {
+        "@id": "https://shinkato-evolution.github.io/portfolio/#tristan"
+      },
+      "inLanguage": "fr"
+    },
+    {
+      "@type": "CreativeWork",
+      "@id": "https://shinkato-evolution.github.io/portfolio/projets/chaine-youtube.html#oeuvre",
+      "name": "Le Voyage de Sorren — chaîne YouTube",
+      "genre": "Chaîne YouTube",
+      "abstract": "Une chaîne qui explique l'intelligence artificielle en histoire : Sorren, apprenti mage, découvre chaque notion à l'Académie des Mages, puis passe un quiz.",
+      "url": "https://shinkato-evolution.github.io/portfolio/projets/chaine-youtube.html",
       "creator": {
         "@id": "https://shinkato-evolution.github.io/portfolio/#tristan"
       },
@@ -195,13 +219,20 @@
       <p class="intro-erreur" id="intro-erreur" hidden>Le parcours en 3D n'a pas pu démarrer sur cet appareil. <a class="lien" href="/lire.html">Lire la version texte</a>.</p>
     </div>
     <div class="bandeau" id="bandeau">
-      <div class="orbe" id="orbe" aria-hidden="true"><video id="orbe-video" muted loop playsinline preload="none" tabindex="-1"></video></div>
+      <div class="orbe" id="orbe">
+        <p class="orbe-titre"><span id="orbe-titre"></span><small id="orbe-compte"></small></p>
+        <video id="orbe-video" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+        <button type="button" class="orbe-fleche orbe-prec" id="orbe-prec" aria-label="Projet précédent" tabindex="-1"><span aria-hidden="true"></span></button>
+        <button type="button" class="orbe-fleche orbe-suiv" id="orbe-suiv" aria-label="Projet suivant" tabindex="-1"><span aria-hidden="true"></span></button>
+        <p class="orbe-points" id="orbe-points" aria-hidden="true"></p>
+      </div>
       <aside class="fiche-portail" id="fiche-portail" aria-hidden="true" data-lenis-prevent>
         <p class="fiche-type"><span id="fp-type"></span> · <span id="fp-statut"></span></p>
         <h2 id="fp-titre"></h2>
         <p class="fiche-ligne"><b>À quoi ça sert ?</b><span id="fp-sert"></span></p>
         <p class="fiche-ligne"><b>Pour qui ?</b><span id="fp-public"></span></p>
         <ul class="fiche-outils" id="fp-outils"></ul>
+        <a class="fiche-lien" id="fp-lien" href="#" target="_blank" rel="noopener" hidden><span id="fp-lien-texte">Voir le site</span><i aria-hidden="true">↗</i></a>
         <button type="button" class="fiche-plus" id="fp-plus" aria-expanded="false">Voir plus</button>
         <div class="fiche-extra" id="fp-extra">
           <p class="fiche-ligne"><b>L'idée</b><span id="fp-idee"></span></p>
@@ -209,14 +240,6 @@
           <p class="fiche-ligne"><b>Tous les outils</b><span id="fp-tous"></span></p>
         </div>
       </aside>
-      <section class="autres" id="autres" aria-hidden="true">
-        <div class="autres-tete"><button type="button" class="autres-fleche autres-g" aria-label="Jeu précédent">‹</button><h2>Et bien d'autres</h2><button type="button" class="autres-fleche autres-d" aria-label="Jeu suivant">›</button></div>
-        <div class="autres-grille">
-          <figure><video id="autres-v1" src="/media/autres-1.mp4" muted loop playsinline preload="none"></video><figcaption>Magnet Coop</figcaption></figure>
-          <figure><video id="autres-v2" src="/media/autres-2.mp4" muted loop playsinline preload="none"></video><figcaption>One Blade</figcaption></figure>
-          <figure><video id="autres-v3" src="/media/autres-3.mp4" muted loop playsinline preload="none"></video><figcaption>The Fishing Day</figcaption></figure>
-        </div>
-      </section>
       <div class="recul" id="recul" aria-live="polite"><p>Attention, vous revenez sur vos pas</p><i><b id="recul-jauge"></b></i></div>
       <div class="decouverte" id="decouverte" aria-live="polite"><small>Nouvelle découverte</small><strong id="decouverte-texte"></strong></div>
       <div class="indice-scroll" id="indice-scroll" aria-hidden="true"><span class="is-souris"><i></i></span><span class="is-fleches"></span><em>Fais défiler</em></div>

@@ -11,7 +11,16 @@ const racine = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const donnees = JSON.parse(readFileSync(resolve(racine, 'src/content/projets.json'), 'utf8'));
 const URL_SITE = donnees.site.url.replace(/\/$/, '');
 const projets = donnees.projets;
-const MAJ = '2026-10-21';
+// Portails (refonte du 2026-12-03) : chaque projet appartient à un portail ; l'ordre des pages suit celui des portails.
+const portails = donnees.portails;
+const portailDe = (p) => { const i = portails.findIndex((g) => g.projets.includes(p.id)); if (i < 0) throw new Error(`Projet sans portail : ${p.id}`); return i; };
+const repere = (p) => { const i = portailDe(p); return `Portail ${i + 1}/${portails.length} · ${esc(portails[i].titre)}`; };
+// Les projets doivent être rangés dans l'ordre des portails (pages précédente / suivante).
+const ordre = portails.flatMap((g) => g.projets);
+if (ordre.join() !== projets.map((p) => p.id).join()) throw new Error(`Ordre des projets différent de celui des portails : ${ordre.join(', ')}`);
+const lienExterne = (p) => (p.lien ? `<p class="projet-lien"><a class="lien" href="${esc(p.lien.url)}" target="_blank" rel="noopener">${esc(p.lien.texte)} ↗</a></p>` : '');
+const MAJ = '2026-12-03';
+const MAJ_TEXTE = '3 décembre 2026';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -42,12 +51,13 @@ const oeuvre = (p) => ({
 const jsonld = (obj) => `<script type="application/ld+json">\n${JSON.stringify(obj, null, 2)}\n</script>`;
 
 // ---- index.html
-const carte = (p, i) => `    <article class="projet" id="projet-${p.id}" aria-labelledby="titre-${p.id}">
-      <p class="projet-numero">Portail ${i + 1}/${projets.length} · ${esc(p.type)} · <span class="statut">${esc(p.statut)}</span></p>
+const carte = (p) => `    <article class="projet" id="projet-${p.id}" aria-labelledby="titre-${p.id}">
+      <p class="projet-numero">${repere(p)} · ${esc(p.type)} · <span class="statut">${esc(p.statut)}</span></p>
       <h3 id="titre-${p.id}"><a href="/projets/${p.id}.html">${esc(p.titre)}</a></h3>
       <p>${esc(p.pitch)}</p>
       <p class="projet-embleme"><strong>${esc(p.emblème.nom)}</strong> — ${esc(p.emblème.phrase)}</p>
       <p class="projet-lien"><a class="lien" href="/projets/${p.id}.html">Lire la fiche du projet</a></p>
+      ${lienExterne(p)}
     </article>`;
 
 const indexChemin = resolve(racine, 'index.html');
@@ -101,18 +111,17 @@ ${jsonld({ '@context': 'https://schema.org', ...oeuvre(p), creator: personne })}
 </header>
 <main id="principal" class="lire page-projet">
   <article class="bloc">
-    <p class="projet-numero">Portail ${i + 1}/${projets.length} · ${esc(p.type)} · <span class="statut">${esc(p.statut)}</span></p>
+    <p class="projet-numero">${repere(p)} · ${esc(p.type)} · <span class="statut">${esc(p.statut)}</span></p>
     <h1>${esc(p.titre)}</h1>
     <p class="chapeau">${esc(p.pitch)}</p>
     <p class="projet-embleme"><strong>${esc(p.emblème.nom)}</strong> — ${esc(p.emblème.phrase)}</p>
+    ${lienExterne(p)}
     <h2>L'idée</h2>
     <p>${esc(p.fiche.idee)}</p>
     <h2>Ma part</h2>
     <p>${esc(p.fiche.ma_part)}</p>
     <h2>Outils</h2>
     <ul class="outils">${outils}</ul>
-    <h2>Dans le portfolio jouable</h2>
-    <p>Geste de la scène : ${esc(p.geste)}. Vidéo de présentation à venir.</p>
     <nav class="projet-voisins" aria-label="Autres projets">
       ${prec ? `<a class="lien" href="/projets/${prec.id}.html">‹ ${esc(prec.titre)}</a>` : '<span></span>'}
       ${suiv ? `<a class="lien" href="/projets/${suiv.id}.html">${esc(suiv.titre)} ›</a>` : '<a class="lien" href="/lire.html#qui">Qui je suis ›</a>'}
@@ -120,7 +129,7 @@ ${jsonld({ '@context': 'https://schema.org', ...oeuvre(p), creator: personne })}
   </article>
 </main>
 <footer class="pied">
-  <p>© 2026 Tristan Gonçalves · <a href="/mentions-legales.html">Mentions légales</a> · Mis à jour le <time datetime="${MAJ}">21 octobre 2026</time></p>
+  <p>© 2026 Tristan Gonçalves · <a href="/mentions-legales.html">Mentions légales</a> · Mis à jour le <time datetime="${MAJ}">${MAJ_TEXTE}</time></p>
 </footer>
 </body>
 </html>
